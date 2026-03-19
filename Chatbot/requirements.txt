@@ -1,0 +1,6 @@
+Flask>=2.2.3
+Flask-SQLAlchemy
+google-generativeai
+python-dotenv
+pyodbc
+flask-migrate

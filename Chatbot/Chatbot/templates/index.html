@@ -1,0 +1,181 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+<style>
+    /* DISENO DE INTERFAZ OSCURA (DARK MODE) */
+    body {
+        background-color: #121212;
+        margin: 0;
+        padding: 0;
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    .chat-container {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        background-color: #121212;
+    }
+
+    /* Cabecera del Chat con sombreado profesional */
+    .chat-header {
+        background-color: #1a1a1a;
+        color: #ffffff;
+        padding: 15px;
+        text-align: center;
+        border-bottom: 1px solid #2d2d2d;
+        flex-shrink: 0;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+    }
+
+    /* Area de visualizacion de mensajes con scroll automatico */
+    #chat-window {
+        flex-grow: 1;
+        height: 0;
+        overflow-y: auto;
+        padding: 30px;
+        background-color: #121212;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* Estilo de las burbujas de chat */
+    .bubble {
+        max-width: 80%;
+        padding: 12px 18px;
+        margin-bottom: 10px;
+        border-radius: 12px;
+        line-height: 1.5;
+        word-wrap: break-word;
+    }
+
+    .bot-bubble {
+        background-color: #2c2c2c;
+        color: #e0e0e0;
+        align-self: flex-start;
+        border: 1px solid #444;
+    }
+
+    .user-bubble {
+        background-color: #0d6efd;
+        color: white;
+        align-self: flex-end;
+    }
+
+    /* Footer con campo de entrada de texto */
+    .chat-footer {
+        padding: 20px;
+        background-color: #1f1f1f;
+        border-top: 1px solid #333;
+        flex-shrink: 0;
+    }
+
+    /* --- CSS PERSONALIZADO PARA EL INPUT GRIS --- */
+    
+    .form-control-dark {
+        background-color: #2c2c2c !important; /* Gris oscuro exacto */
+        border: 1px solid #444;
+        color: white !important; /* Texto blanco siempre */
+    }
+
+        /* Estilo para cuando el input tiene el foco (esta seleccionado) */
+        .form-control-dark:focus {
+            border-color: #0d6efd; /* Borde azul Bootstrap */
+            box-shadow: none;
+            outline: none;
+            background-color: #2c2c2c !important; /* Mantiene el fondo gris */
+            color: white !important;
+        }
+
+        /* Placeholder (texto de ayuda) en gris mas claro */
+        .form-control-dark::placeholder {
+            color: #a0a0a0 !important;
+            opacity: 1;
+        }
+</style>
+
+<div class="chat-container">
+    <div class="chat-header">
+        <h1>UniBuddy</h1>
+        <p>Tu asistente universitario</p>
+    </div>
+
+    <div id="chat-window"></div>
+
+    <div class="chat-footer">
+        <div class="input-group">
+            <input type="text" id="user-input" class="form-control form-control-lg form-control-dark"
+                   placeholder="Escribe tu mensaje aqui..." onkeypress="handleKeyPress(event)">
+            <div class="input-group-append">
+                <button class="btn btn-primary btn-lg" onclick="sendMessage()">Enviar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Funcion para mantener el scroll siempre en el ultimo mensaje
+    function scrollAlFinal() {
+        const win = document.getElementById('chat-window');
+        if (win) {
+            win.scrollTop = win.scrollHeight;
+        }
+    }
+
+    // Al cargar la pagina, se solicita el mensaje de bienvenida al servidor
+    window.onload = function () {
+        fetch('/get_start')
+            .then(res => res.json())
+            .then(data => {
+                const win = document.getElementById('chat-window');
+                win.innerHTML += `
+                    <div class="bubble bot-bubble">
+                        <strong>UniBuddy:</strong> <div>${marked.parse(data.response)}</div>
+                    </div>`;
+                scrollAlFinal();
+            })
+            .catch(err => console.error("Error al iniciar:", err));
+    };
+
+    // Permite enviar mensajes presionando la tecla Enter
+    function handleKeyPress(e) {
+        if (e.keyCode === 13) sendMessage();
+    }
+
+    // Logica principal para enviar mensajes y recibir respuestas de la IA
+    async function sendMessage() {
+        const input = document.getElementById('user-input');
+        const win = document.getElementById('chat-window');
+        const msg = input.value.trim();
+
+        if (!msg) return;
+
+        // Mostrar mensaje del usuario inmediatamente en la UI
+        win.innerHTML += `<div class="bubble user-bubble"><strong>Tu:</strong> <span>${msg}</span></div>`;
+        input.value = '';
+        scrollAlFinal();
+
+        try {
+            // Peticion POST al backend (Flask) con el mensaje del usuario
+            const res = await fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: msg })
+            });
+            const data = await res.json();
+
+            // Renderizado de la respuesta de la IA procesada por Marked.js
+            win.innerHTML += `
+                <div class="bubble bot-bubble">
+                    <strong>UniBuddy:</strong> <div>${marked.parse(data.response)}</div>
+                </div>`;
+            scrollAlFinal();
+        } catch (e) {
+            console.error("Error en la comunicacion:", e);
+        }
+    }
+</script>
+{% endblock %}

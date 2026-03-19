@@ -1,0 +1,22 @@
+# Entorno virtual (no subir librerias instaladas)
+venv/
+env/
+instance/
+
+# Archivos de configuracion con claves secretas
+.env
+
+# Archivos temporales de Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+
+*.db
+*.sqlite
+
+# Archivos de Visual Studio
+.vs/
+bin/
+obj/
